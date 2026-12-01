@@ -776,27 +776,39 @@
         <b>请在 VS Code 中安装 "Live Server" 插件并使用 "Open with Live Server" 运行。</b>
     </div>
 
-    <audio id="bgm" loop>
+    <audio id="bgm" loop autoplay preload="auto">
         <source src="./src/happy-birthday-155461.mp3" type="audio/mpeg">
     </audio>
+
+    <button id="bgm-prompt" style="position:fixed;right:16px;bottom:16px;z-index:99999;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.5);font-size:14px;font-weight:bold;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.3)">🔊 点击开启音乐</button>
 
     <!-- 背景音乐：任意首次交互即开始，避免依赖后续交互逻辑 -->
     <script>
         (function () {
             var bgmStarted = false;
+            var prompt = document.getElementById('bgm-prompt');
+            var audio = document.getElementById('bgm');
+            function hidePrompt() {
+                if (prompt) prompt.style.display = 'none';
+            }
+            if (audio) {
+                audio.addEventListener('playing', hidePrompt);
+                audio.load();
+            }
             window.__startBgm = function () {
-                var audio = document.getElementById('bgm');
                 if (!audio || bgmStarted) return;
                 audio.volume = 0;
                 var promise = audio.play();
                 if (promise && typeof promise.then === 'function') {
                     promise.then(function () {
                         bgmStarted = true;
+                        hidePrompt();
                     }).catch(function () {
                         // 浏览器仍未放行，等待下一次交互重试
                     });
                 } else {
                     bgmStarted = true;
+                    hidePrompt();
                 }
                 var vol = 0;
                 var fade = setInterval(function () {
@@ -808,7 +820,7 @@
                     audio.volume = vol;
                 }, 200);
             };
-            ['pointerdown', 'touchstart', 'keydown'].forEach(function (evt) {
+            ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (evt) {
                 document.addEventListener(evt, window.__startBgm, { passive: true });
             });
         })();
