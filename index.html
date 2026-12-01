@@ -780,6 +780,40 @@
         <source src="./src/happy-birthday-155461.mp3" type="audio/mpeg">
     </audio>
 
+    <!-- 背景音乐：任意首次交互即开始，避免依赖后续交互逻辑 -->
+    <script>
+        (function () {
+            var bgmStarted = false;
+            window.__startBgm = function () {
+                var audio = document.getElementById('bgm');
+                if (!audio || bgmStarted) return;
+                audio.volume = 0;
+                var promise = audio.play();
+                if (promise && typeof promise.then === 'function') {
+                    promise.then(function () {
+                        bgmStarted = true;
+                    }).catch(function () {
+                        // 浏览器仍未放行，等待下一次交互重试
+                    });
+                } else {
+                    bgmStarted = true;
+                }
+                var vol = 0;
+                var fade = setInterval(function () {
+                    vol += 0.05;
+                    if (vol >= 0.5) {
+                        vol = 0.5;
+                        clearInterval(fade);
+                    }
+                    audio.volume = vol;
+                }, 200);
+            };
+            ['pointerdown', 'touchstart', 'keydown'].forEach(function (evt) {
+                document.addEventListener(evt, window.__startBgm, { passive: true });
+            });
+        })();
+    </script>
+
     <video class="input_video" playsinline></video>
     <div id="canvas-container"></div>
     
@@ -2710,6 +2744,10 @@
         }
 
         function fadeAudioIn() {
+            if (typeof window.__startBgm === 'function') {
+                window.__startBgm();
+                return;
+            }
             const playPromise = bgm.play();
             if (playPromise !== undefined) {
                 playPromise.then(_ => {
@@ -2742,11 +2780,14 @@
             const fingerTips = [8, 12, 16, 20];
         }
 
-        // 添加测试按钮事件监听器
-        document.getElementById('test-particles').addEventListener('click', function() {
-            console.log("Test particles button clicked");
-            createPhotoParticles();
-        });
+        // 添加测试按钮事件监听器（按钮可能不存在，避免脚本中断）
+        const testParticlesBtn = document.getElementById('test-particles');
+        if (testParticlesBtn) {
+            testParticlesBtn.addEventListener('click', function() {
+                console.log("Test particles button clicked");
+                createPhotoParticles();
+            });
+        }
 
         // 辅助函数：判断是否握拳
         function isHandFist(landmarks) {
